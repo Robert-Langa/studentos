@@ -1,0 +1,528 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isBoundedMapList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is map);
+    }
+
+    function ownsCourse(courseId) {
+      return isValidId(courseId)
+        && exists(/databases/$(database)/documents/courses/$(courseId))
+        && get(/databases/$(database)/documents/courses/$(courseId)).data.userId == request.auth.uid;
+    }
+
+    function ownsCourseOrGeneral(courseId) {
+      return courseId == 'general' || ownsCourse(courseId);
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, pathUserId) {
+      return data.keys().hasAll([
+          'userId', 'name', 'email', 'institution', 'programme',
+          'semester', 'academicYear', 'weeklyStudyHoursTarget',
+          'themePreference', 'onboardingCompleted', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'name', 'email', 'institution', 'programme',
+          'semester', 'academicYear', 'weeklyStudyHoursTarget',
+          'themePreference', 'onboardingCompleted', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == pathUserId
+        && isBoundedString(data.name, 1, 120)
+        && isBoundedString(data.email, 3, 254)
+        && isBoundedString(data.institution, 0, 180)
+        && isBoundedString(data.programme, 0, 180)
+        && isBoundedString(data.semester, 0, 80)
+        && isBoundedString(data.academicYear, 0, 40)
+        && data.weeklyStudyHoursTarget is number
+        && data.weeklyStudyHoursTarget >= 1
+        && data.weeklyStudyHoursTarget <= 100
+        && data.themePreference in ['light', 'dark']
+        && data.onboardingCompleted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourse(data, pathCourseId) {
+      return data.keys().hasAll([
+          'courseId', 'userId', 'courseName', 'courseCode', 'description',
+          'instructor', 'semester', 'academicYear', 'color', 'credits',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'courseId', 'userId', 'courseName', 'courseCode', 'description',
+          'instructor', 'semester', 'academicYear', 'color', 'credits',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.courseId)
+        && data.courseId == pathCourseId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isBoundedString(data.courseName, 1, 180)
+        && isBoundedString(data.courseCode, 1, 40)
+        && isBoundedString(data.description, 0, 4000)
+        && isBoundedString(data.instructor, 0, 140)
+        && isBoundedString(data.semester, 1, 80)
+        && isBoundedString(data.academicYear, 1, 40)
+        && isBoundedString(data.color, 1, 32)
+        && data.credits is number
+        && data.credits >= 0
+        && data.credits <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourseDocument(data, pathDocumentId) {
+      return data.keys().hasAll([
+          'documentId', 'userId', 'courseId', 'fileName', 'fileType',
+          'fileSize', 'storagePath', 'docCategory', 'processingStatus',
+          'extractedContent', 'summary', 'keyConcepts', 'extractedDeadlines',
+          'gradingBreakdown', 'requirements', 'missingOrUnclear',
+          'uploadedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'documentId', 'userId', 'courseId', 'fileName', 'fileType',
+          'fileSize', 'storagePath', 'docCategory', 'processingStatus',
+          'extractedContent', 'summary', 'keyConcepts', 'extractedDeadlines',
+          'gradingBreakdown', 'requirements', 'missingOrUnclear',
+          'uploadedAt', 'updatedAt'
+        ])
+        && isValidId(data.documentId)
+        && data.documentId == pathDocumentId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.courseId)
+        && isBoundedString(data.fileName, 1, 255)
+        && isBoundedString(data.fileType, 1, 120)
+        && data.fileSize is number
+        && data.fileSize >= 0
+        && data.fileSize <= 52428800
+        && isBoundedString(data.storagePath, 1, 500)
+        && data.docCategory in ['outline', 'slides', 'assignment', 'notes', 'rubric', 'other']
+        && data.processingStatus in ['pending', 'completed', 'failed']
+        && isBoundedString(data.extractedContent, 0, 100000)
+        && isBoundedString(data.summary, 0, 15000)
+        && isBoundedStringList(data.keyConcepts, 30)
+        && isBoundedMapList(data.extractedDeadlines, 30)
+        && isBoundedMapList(data.gradingBreakdown, 20)
+        && isBoundedStringList(data.requirements, 30)
+        && isBoundedStringList(data.missingOrUnclear, 20)
+        && data.uploadedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssignment(data, pathAssignmentId) {
+      return data.keys().hasAll([
+          'assignmentId', 'userId', 'courseId', 'title', 'description',
+          'instructions', 'dueDate', 'priority', 'status', 'estimatedHours',
+          'attachedDocumentIds', 'deliverables', 'subtasks',
+          'rubricExplanation', 'workPlan', 'missingInfo', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'assignmentId', 'userId', 'courseId', 'title', 'description',
+          'instructions', 'dueDate', 'priority', 'status', 'estimatedHours',
+          'attachedDocumentIds', 'deliverables', 'subtasks',
+          'rubricExplanation', 'workPlan', 'missingInfo', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.assignmentId)
+        && data.assignmentId == pathAssignmentId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.courseId)
+        && isBoundedString(data.title, 1, 200)
+        && isBoundedString(data.description, 0, 4000)
+        && isBoundedString(data.instructions, 0, 20000)
+        && isBoundedString(data.dueDate, 1, 64)
+        && data.priority in ['low', 'medium', 'high', 'urgent']
+        && data.status in ['not_started', 'in_progress', 'completed']
+        && data.estimatedHours is number
+        && data.estimatedHours >= 0
+        && data.estimatedHours <= 500
+        && isBoundedStringList(data.attachedDocumentIds, 10)
+        && isBoundedStringList(data.deliverables, 25)
+        && isBoundedMapList(data.subtasks, 30)
+        && isBoundedString(data.rubricExplanation, 0, 10000)
+        && isBoundedString(data.workPlan, 0, 10000)
+        && isBoundedStringList(data.missingInfo, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCalendarEvent(data, pathEventId) {
+      return data.keys().hasAll([
+          'eventId', 'userId', 'courseId', 'title', 'eventType',
+          'startDate', 'endDate', 'priority', 'completed', 'notes',
+          'sourceDocumentId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'eventId', 'userId', 'courseId', 'title', 'eventType',
+          'startDate', 'endDate', 'priority', 'completed', 'notes',
+          'sourceDocumentId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.eventId)
+        && data.eventId == pathEventId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.courseId)
+        && isBoundedString(data.title, 1, 200)
+        && data.eventType in ['assignment', 'exam', 'quiz', 'milestone', 'study_session']
+        && isBoundedString(data.startDate, 1, 64)
+        && isBoundedString(data.endDate, 1, 64)
+        && data.priority in ['low', 'medium', 'high']
+        && data.completed is bool
+        && isBoundedString(data.notes, 0, 2000)
+        && isBoundedString(data.sourceDocumentId, 0, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudySession(data, pathSessionId) {
+      return data.keys().hasAll([
+          'sessionId', 'userId', 'courseId', 'topic', 'dayOfWeek',
+          'startTime', 'duration', 'sessionType', 'status', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sessionId', 'userId', 'courseId', 'topic', 'dayOfWeek',
+          'startTime', 'duration', 'sessionType', 'status', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.sessionId)
+        && data.sessionId == pathSessionId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.courseId)
+        && isBoundedString(data.topic, 1, 240)
+        && data.dayOfWeek in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+        && isBoundedString(data.startTime, 1, 64)
+        && data.duration is number
+        && data.duration >= 5
+        && data.duration <= 600
+        && data.sessionType in ['study', 'revision', 'break', 'exam_prep']
+        && data.status in ['scheduled', 'completed', 'skipped']
+        && isBoundedString(data.notes, 0, 1500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssessment(data, pathAssessmentId) {
+      return data.keys().hasAll([
+          'assessmentId', 'userId', 'courseId', 'topic', 'difficulty',
+          'questions', 'score', 'correctCount', 'totalCount',
+          'weakTopics', 'recommendedRevision', 'completedAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'assessmentId', 'userId', 'courseId', 'topic', 'difficulty',
+          'questions', 'score', 'correctCount', 'totalCount',
+          'weakTopics', 'recommendedRevision', 'completedAt', 'createdAt'
+        ])
+        && isValidId(data.assessmentId)
+        && data.assessmentId == pathAssessmentId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.courseId)
+        && isBoundedString(data.topic, 1, 200)
+        && data.difficulty in ['beginner', 'intermediate', 'advanced']
+        && isBoundedMapList(data.questions, 20)
+        && data.score is number
+        && data.score >= 0
+        && data.score <= 100
+        && data.correctCount is number
+        && data.correctCount >= 0
+        && data.totalCount is number
+        && data.totalCount >= 1
+        && data.totalCount <= 20
+        && isBoundedStringList(data.weakTopics, 15)
+        && isBoundedStringList(data.recommendedRevision, 15)
+        && data.completedAt is timestamp
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAssistantMessage(data, pathMessageId) {
+      return data.keys().hasAll([
+          'messageId', 'userId', 'courseId', 'role', 'level',
+          'content', 'citations', 'isFromCourseDocs', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'messageId', 'userId', 'courseId', 'role', 'level',
+          'content', 'citations', 'isFromCourseDocs', 'createdAt'
+        ])
+        && isValidId(data.messageId)
+        && data.messageId == pathMessageId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.courseId)
+        && data.role in ['user', 'assistant']
+        && data.level in ['beginner', 'intermediate', 'advanced']
+        && isBoundedString(data.content, 1, 30000)
+        && isBoundedStringList(data.citations, 20)
+        && data.isFromCourseDocs is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActivityLog(data, pathActivityId) {
+      return data.keys().hasAll([
+          'activityId', 'userId', 'courseId', 'type', 'title', 'detail', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'activityId', 'userId', 'courseId', 'type', 'title', 'detail', 'createdAt'
+        ])
+        && isValidId(data.activityId)
+        && data.activityId == pathActivityId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.courseId)
+        && isBoundedString(data.type, 1, 64)
+        && isBoundedString(data.title, 1, 200)
+        && isBoundedString(data.detail, 0, 500)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Users (PII strictly isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'institution', 'programme', 'semester', 'academicYear',
+            'weeklyStudyHoursTarget', 'onboardingCompleted', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['themePreference', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // 2. Courses
+    match /courses/{courseId} {
+      allow get: if isValidId(courseId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(courseId)
+        && isVerifiedUser()
+        && isValidCourse(incoming(), courseId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(courseId)
+        && isVerifiedUser()
+        && existing().userId == request.auth.uid
+        && isValidCourse(incoming(), courseId)
+        && incoming().courseId == existing().courseId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'courseName', 'courseCode', 'description', 'instructor',
+          'semester', 'academicYear', 'color', 'credits', 'updatedAt'
+        ]);
+      allow delete: if isValidId(courseId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // 3. Documents
+    match /documents/{documentId} {
+      allow get: if isValidId(documentId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(documentId)
+        && isVerifiedUser()
+        && isValidCourseDocument(incoming(), documentId)
+        && incoming().uploadedAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsCourse(incoming().courseId);
+      allow update: if isValidId(documentId)
+        && isVerifiedUser()
+        && existing().userId == request.auth.uid
+        && isValidCourseDocument(incoming(), documentId)
+        && incoming().documentId == existing().documentId
+        && incoming().userId == existing().userId
+        && incoming().courseId == existing().courseId
+        && incoming().uploadedAt == existing().uploadedAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['docCategory', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'processingStatus', 'extractedContent', 'summary', 'keyConcepts',
+            'extractedDeadlines', 'gradingBreakdown', 'requirements', 'missingOrUnclear', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(documentId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // 4. Assignments
+    match /assignments/{assignmentId} {
+      allow get: if isValidId(assignmentId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(assignmentId)
+        && isVerifiedUser()
+        && isValidAssignment(incoming(), assignmentId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsCourse(incoming().courseId);
+      allow update: if isValidId(assignmentId)
+        && isVerifiedUser()
+        && existing().userId == request.auth.uid
+        && isValidAssignment(incoming(), assignmentId)
+        && incoming().assignmentId == existing().assignmentId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['subtasks', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+            'deliverables', 'subtasks', 'rubricExplanation', 'workPlan', 'missingInfo', 'updatedAt'
+          ])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+            'courseId', 'title', 'description', 'instructions', 'dueDate',
+            'priority', 'estimatedHours', 'attachedDocumentIds', 'updatedAt'
+          ]) && ownsCourse(incoming().courseId))
+        );
+      allow delete: if isValidId(assignmentId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // 5. Calendar Events
+    match /calendarEvents/{eventId} {
+      allow get: if isValidId(eventId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(eventId)
+        && isVerifiedUser()
+        && isValidCalendarEvent(incoming(), eventId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsCourseOrGeneral(incoming().courseId);
+      allow update: if isValidId(eventId)
+        && isVerifiedUser()
+        && existing().userId == request.auth.uid
+        && isValidCalendarEvent(incoming(), eventId)
+        && incoming().eventId == existing().eventId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+            'courseId', 'title', 'eventType', 'startDate', 'endDate', 'priority', 'notes', 'updatedAt'
+          ]) && ownsCourseOrGeneral(incoming().courseId))
+        );
+      allow delete: if isValidId(eventId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // 6. Study Sessions
+    match /studySessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(sessionId)
+        && isVerifiedUser()
+        && isValidStudySession(incoming(), sessionId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsCourseOrGeneral(incoming().courseId);
+      allow update: if isValidId(sessionId)
+        && isVerifiedUser()
+        && existing().userId == request.auth.uid
+        && isValidStudySession(incoming(), sessionId)
+        && incoming().sessionId == existing().sessionId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+            'courseId', 'topic', 'dayOfWeek', 'startTime', 'duration', 'sessionType', 'notes', 'updatedAt'
+          ]) && ownsCourseOrGeneral(incoming().courseId))
+        );
+      allow delete: if isValidId(sessionId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // 7. Assessments (immutable once completed)
+    match /assessments/{assessmentId} {
+      allow get: if isValidId(assessmentId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(assessmentId)
+        && isVerifiedUser()
+        && isValidAssessment(incoming(), assessmentId)
+        && incoming().createdAt == request.time
+        && incoming().completedAt == request.time
+        && ownsCourse(incoming().courseId);
+      allow update: if false;
+      allow delete: if isValidId(assessmentId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // 8. Assistant Messages (append-only conversation history)
+    match /assistantMessages/{messageId} {
+      allow get: if isValidId(messageId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(messageId)
+        && isVerifiedUser()
+        && isValidAssistantMessage(incoming(), messageId)
+        && incoming().createdAt == request.time
+        && ownsCourseOrGeneral(incoming().courseId);
+      allow update: if false;
+      allow delete: if isValidId(messageId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // 9. Activity Logs (immutable audit trail)
+    match /activityLogs/{activityId} {
+      allow get: if isValidId(activityId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(activityId)
+        && isVerifiedUser()
+        && isValidActivityLog(incoming(), activityId)
+        && incoming().createdAt == request.time
+        && ownsCourseOrGeneral(incoming().courseId);
+      allow update: if false;
+      allow delete: if isValidId(activityId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+  }
+}

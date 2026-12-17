@@ -1,0 +1,10 @@
+{
+  "name": "StudentOS",
+  "description": "Your entire academic life. One intelligent workspace. An AI-powered academic operating system for courses, documents, assignments, study planning, and progress analytics.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

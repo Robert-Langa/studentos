@@ -1,0 +1,103 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 2293 >>
+stream
+BT
+/F1 15 Tf
+50 755 Td
+(MATH 240: Linear Algebra and Matrix Analysis) Tj
+/F1 10 Tf
+0 -15 Td
+(Course Outline and Syllabus - Fall Semester 2026-2027) Tj
+0 -15 Td
+(Instructor: Dr. Nadia Al-Mansoor  |  Department of Mathematics  |  Credits: 3) Tj
+0 -15 Td
+(--------------------------------------------------------------------------------) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(1. Course Description) Tj
+0 -15 Td
+(Systems of linear equations, Gaussian elimination, matrix algebra, determinants,) Tj
+0 -15 Td
+(vector spaces, subspaces, basis and dimension, linear transformations, eigenvalues) Tj
+0 -15 Td
+(and eigenvectors, diagonalization, orthogonality, Gram-Schmidt process, and) Tj
+0 -15 Td
+(singular value decomposition \(SVD\) with applications to data science.) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(2. Grading Breakdown) Tj
+0 -15 Td
+(- Weekly Problem Sets \(Best 5 of 6\): 20%) Tj
+0 -15 Td
+(- Computational Lab Project \(Python/NumPy\): 15%) Tj
+0 -15 Td
+(- Midterm Examination \(In-Person\): 25%) Tj
+0 -15 Td
+(- Final Examination \(Cumulative\): 40%) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(3. Schedule of Deadlines and Examinations) Tj
+0 -15 Td
+(- Problem Set 4: Vector Spaces & Basis - Due: 2026-12-08 at 11:59 PM) Tj
+0 -15 Td
+(- Computational Lab 1: Matrix Factorizations - Due: 2026-12-12 at 11:59 PM) Tj
+0 -15 Td
+(- Midterm Examination \(Chapters 1-4\) - Date: 2026-12-18 at 10:00 AM) Tj
+0 -15 Td
+(- Problem Set 5: Eigenvalues & Diagonalization - Due: 2027-01-15 at 11:59 PM) Tj
+0 -15 Td
+(- Final Examination \(Chapters 1-7\) - Date: 2027-01-28 at 02:00 PM) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(4. Assignment Submission & Academic Policies) Tj
+0 -15 Td
+(- All written problem sets must be submitted as a single legible PDF.) Tj
+0 -15 Td
+(- Computational lab submissions require both a .py script and a PDF report.) Tj
+0 -15 Td
+(- Late submissions incur a 10% penalty per calendar day up to 48 hours.) Tj
+0 -15 Td
+(- Show complete row-reduction steps and mathematical proofs for full credit.) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(5. Core Topics & Exam Study Focus) Tj
+0 -15 Td
+(- RREF, rank-nullity theorem, linear independence, and coordinate vectors) Tj
+0 -15 Td
+(- Orthogonal projections, least-squares regression, and QR factorization) Tj
+0 -15 Td
+(- Characteristic polynomials, algebraic vs. geometric multiplicity, and SVD) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000002585 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+2655
+%%EOF

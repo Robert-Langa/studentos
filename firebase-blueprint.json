@@ -1,0 +1,228 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student profile containing academic institution, degree programme, current semester, and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "institution": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "programme": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "semester": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "academicYear": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "weeklyStudyHoursTarget": { "type": "number" },
+        "themePreference": { "type": "string", "enum": ["light", "dark"] },
+        "onboardingCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "email", "institution", "programme", "semester", "academicYear", "weeklyStudyHoursTarget", "themePreference", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Academic course enrolled by a student.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "courseCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 4000 },
+        "instructor": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "semester": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "academicYear": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "color": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "credits": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "userId", "courseName", "courseCode", "description", "instructor", "semester", "academicYear", "color", "credits", "createdAt", "updatedAt"]
+    },
+    "CourseDocument": {
+      "title": "CourseDocument",
+      "description": "Uploaded course document metadata and AI-extracted academic intelligence.",
+      "type": "object",
+      "properties": {
+        "documentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "fileType": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "fileSize": { "type": "number" },
+        "storagePath": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "docCategory": { "type": "string", "enum": ["outline", "slides", "assignment", "notes", "rubric", "other"] },
+        "processingStatus": { "type": "string", "enum": ["pending", "completed", "failed"] },
+        "extractedContent": { "type": "string", "minLength": 0, "maxLength": 100000 },
+        "summary": { "type": "string", "minLength": 0, "maxLength": 15000 },
+        "keyConcepts": { "type": "array" },
+        "extractedDeadlines": { "type": "array" },
+        "gradingBreakdown": { "type": "array" },
+        "requirements": { "type": "array" },
+        "missingOrUnclear": { "type": "array" },
+        "uploadedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["documentId", "userId", "courseId", "fileName", "fileType", "fileSize", "storagePath", "docCategory", "processingStatus", "extractedContent", "summary", "keyConcepts", "extractedDeadlines", "gradingBreakdown", "requirements", "missingOrUnclear", "uploadedAt", "updatedAt"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Course assignment with status tracking and AI Break It Down work plan.",
+      "type": "object",
+      "properties": {
+        "assignmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 4000 },
+        "instructions": { "type": "string", "minLength": 0, "maxLength": 20000 },
+        "dueDate": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "status": { "type": "string", "enum": ["not_started", "in_progress", "completed"] },
+        "estimatedHours": { "type": "number" },
+        "attachedDocumentIds": { "type": "array" },
+        "deliverables": { "type": "array" },
+        "subtasks": { "type": "array" },
+        "rubricExplanation": { "type": "string", "minLength": 0, "maxLength": 10000 },
+        "workPlan": { "type": "string", "minLength": 0, "maxLength": 10000 },
+        "missingInfo": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["assignmentId", "userId", "courseId", "title", "description", "instructions", "dueDate", "priority", "status", "estimatedHours", "attachedDocumentIds", "deliverables", "subtasks", "rubricExplanation", "workPlan", "missingInfo", "createdAt", "updatedAt"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Academic calendar item for exams, quizzes, project milestones, or study blocks.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "eventType": { "type": "string", "enum": ["assignment", "exam", "quiz", "milestone", "study_session"] },
+        "startDate": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "endDate": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "completed": { "type": "boolean" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "sourceDocumentId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventId", "userId", "courseId", "title", "eventType", "startDate", "endDate", "priority", "completed", "notes", "sourceDocumentId", "createdAt", "updatedAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Scheduled weekly study planner session.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "dayOfWeek": { "type": "string", "enum": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] },
+        "startTime": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "duration": { "type": "number" },
+        "sessionType": { "type": "string", "enum": ["study", "revision", "break", "exam_prep"] },
+        "status": { "type": "string", "enum": ["scheduled", "completed", "skipped"] },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "userId", "courseId", "topic", "dayOfWeek", "startTime", "duration", "sessionType", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "Assessment": {
+      "title": "Assessment",
+      "description": "Practice diagnostic assessment from Test My Understanding.",
+      "type": "object",
+      "properties": {
+        "assessmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "questions": { "type": "array" },
+        "score": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "totalCount": { "type": "number" },
+        "weakTopics": { "type": "array" },
+        "recommendedRevision": { "type": "array" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["assessmentId", "userId", "courseId", "topic", "difficulty", "questions", "score", "correctCount", "totalCount", "weakTopics", "recommendedRevision", "completedAt", "createdAt"]
+    },
+    "AssistantMessage": {
+      "title": "AssistantMessage",
+      "description": "Course-scoped AI Learning Assistant interaction log.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "level": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 30000 },
+        "citations": { "type": "array" },
+        "isFromCourseDocs": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "userId", "courseId", "role", "level", "content", "citations", "isFromCourseDocs", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable record of recent student academic activity.",
+      "type": "object",
+      "properties": {
+        "activityId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "detail": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["activityId", "userId", "courseId", "type", "title", "detail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile and academic settings, strictly accessible only by the owning student."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Student-owned academic courses."
+    },
+    "/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/CourseDocument" },
+      "description": "Uploaded course materials and AI-extracted document intelligence."
+    },
+    "/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/Assignment" },
+      "description": "Course assignments and AI Break It Down plans."
+    },
+    "/calendarEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/CalendarEvent" },
+      "description": "Student calendar events (exams, quizzes, milestones, study sessions)."
+    },
+    "/studySessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "Weekly study planner sessions."
+    },
+    "/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/Assessment" },
+      "description": "Completed practice diagnostic assessments (clearly separated from official grades)."
+    },
+    "/assistantMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/AssistantMessage" },
+      "description": "Course-scoped AI assistant conversation messages."
+    },
+    "/activityLogs/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Recent student academic activity feed."
+    }
+  }
+}
